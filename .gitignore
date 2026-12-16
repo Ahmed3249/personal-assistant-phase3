@@ -1,0 +1,7 @@
+/build/
+/assistant-data/
+/Testing/
+*.exe
+*.o
+*.obj
+.idea/
