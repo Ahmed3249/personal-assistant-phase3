@@ -28,7 +28,9 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-You can also open the project folder in CLion and use its bundled MinGW toolchain with the `personal_assistant` configuration. An optional `--data-dir DIRECTORY` argument selects a different storage directory. The default is `assistant-data` relative to the working directory. Use a separate directory for demos.
+You can also open the project folder in CLion and use its bundled MinGW toolchain. Select `personal_assistant` in the run configuration list to open the application. Select `acceptance_tests` to run all 19 tests. To run one case, enter its ID (such as `AT05`) as the program argument for that configuration.
+
+An optional `--data-dir DIRECTORY` argument to `personal_assistant` selects a different storage directory. The default is `assistant-data` relative to the working directory. Use a separate directory for demos.
 
 ## Quick demo
 

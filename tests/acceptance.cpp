@@ -354,13 +354,34 @@ int main(int argc, char* argv[]) {
         {"AT11", at11}, {"AT12", at12}, {"AT13", at13}, {"AT14", at14}, {"AT15", at15},
         {"AT16", at16}, {"AT17", at17}, {"AT18", at18}, {"AT19", at19}
     };
-    try {
-        if (argc != 2) throw runtime_error("Provide a test ID.");
-        tests.at(argv[1])();
-        cout << argv[1] << " passed\n";
-        return 0;
-    } catch (const exception& error) {
-        cerr << (argc == 2 ? argv[1] : "Test") << " failed: " << error.what() << '\n';
-        return 1;
+    const auto run = [](const auto& test) {
+        const auto& [id, execute] = test;
+        try {
+            execute();
+            cout << id << " passed\n";
+            return true;
+        } catch (const exception& error) {
+            cerr << id << " failed: " << error.what() << '\n';
+            return false;
+        }
+    };
+    if (argc > 2) {
+        cerr << "Usage: acceptance_tests [AT01-AT19]\n";
+        return 2;
     }
+    if (argc == 2) {
+        const auto selected = tests.find(argv[1]);
+        if (selected == tests.end()) {
+            cerr << "Unknown test ID: " << argv[1] << ". Use AT01-AT19.\n";
+            return 2;
+        }
+        return run(*selected) ? 0 : 1;
+    }
+
+    size_t passed = 0;
+    for (const auto& test : tests) {
+        if (run(test)) ++passed;
+    }
+    cout << passed << '/' << tests.size() << " tests passed.\n";
+    return passed == tests.size() ? 0 : 1;
 }
