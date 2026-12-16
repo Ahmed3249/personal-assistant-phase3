@@ -6,9 +6,11 @@
 #include <iostream>
 #include <map>
 
+using namespace std;
+
 namespace {
 using namespace pa;
-using namespace std::chrono;
+using namespace chrono;
 
 constexpr auto password = "TestPass123";
 constexpr auto today = "2030-12-16";
@@ -18,7 +20,7 @@ const Profile alice{"alice", "alice@example.test", "Alice Example", ""};
 const Profile bob{"bob", "bob@example.test", "Bob Example", ""};
 
 void check(bool condition, const char* message) {
-    if (!condition) throw std::runtime_error(message);
+    if (!condition) throw runtime_error(message);
 }
 
 template<class Error = ValidationError, class Operation>
@@ -28,7 +30,7 @@ void rejects(Operation operation) {
     } catch (const Error&) {
         return;
     }
-    throw std::runtime_error("Expected operation to reject invalid input.");
+    throw runtime_error("Expected operation to reject invalid input.");
 }
 
 class MemoryRepository final : public Repository {
@@ -44,8 +46,8 @@ public:
 
 class TestPasswords final : public PasswordHasher {
 public:
-    std::string hash(std::string_view secret) const override { return "fixture:" + std::string(secret); }
-    bool verify(std::string_view secret, std::string_view saved) const override { return saved == hash(secret); }
+    string hash(string_view secret) const override { return "fixture:" + string(secret); }
+    bool verify(string_view secret, string_view saved) const override { return saved == hash(secret); }
 };
 
 struct Fixture {
@@ -62,11 +64,11 @@ struct Fixture {
 
 class TestDirectory {
 public:
-    const std::filesystem::path path = std::filesystem::current_path() /
-        ("test-data-" + std::to_string(high_resolution_clock::now().time_since_epoch().count()));
+    const filesystem::path path = filesystem::current_path() /
+        ("test-data-" + to_string(high_resolution_clock::now().time_since_epoch().count()));
     ~TestDirectory() {
-        std::error_code error;
-        std::filesystem::remove_all(path, error);
+        error_code error;
+        filesystem::remove_all(path, error);
     }
 };
 
@@ -174,7 +176,7 @@ void at09() {
     const auto id = f.app.saveBudget(0, {"Monthly", 500000, month, "", 400000});
     check(f.app.budgets().at(0).details().amount == 500000 &&
         f.app.budgets().at(0).details().threshold == 400000, "Budget or threshold missing.");
-    f.app.saveBudget(id, {"Food", 500000, {}, "Food", std::nullopt});
+    f.app.saveBudget(id, {"Food", 500000, {}, "Food", nullopt});
     check(f.app.budgets().at(0).details().category == "Food", "Category-only budget failed.");
     f.app.remove(RecordType::Budget, id);
     check(f.app.budgets().empty(), "Budget delete failed.");
@@ -191,7 +193,7 @@ void at10() {
 
 void at11() {
     Fixture f;
-    f.app.saveBudget(0, {"Food", 100000, month, "Food", std::nullopt});
+    f.app.saveBudget(0, {"Food", 100000, month, "Food", nullopt});
     f.app.saveExpense(0, {35000, today, "food", ""});
     f.app.saveExpense(0, {5200, today, "Transport", ""});
     f.app.saveExpense(0, {4500, "2031-01-01", "Food", ""});
@@ -221,7 +223,7 @@ void at13() {
     f.app.saveGoal(0, {"Active", "", today, 65});
     f.app.saveGoal(0, {"Finished", "", today, 100});
     f.app.saveEvent(0, {"Event", "2030-12-16 13:00", "", ""});
-    f.app.saveBudget(0, {"Current", 100000, month, "", std::nullopt});
+    f.app.saveBudget(0, {"Current", 100000, month, "", nullopt});
     const auto summary = f.app.dashboard({}, now);
     check(summary.appointments.size() == 1 && summary.tasks.size() == 1 && summary.goals.size() == 1 &&
         summary.events.size() == 1 && summary.budgets.size() == 1, "Dashboard contains missing or extra items.");
@@ -229,8 +231,8 @@ void at13() {
 
 void at14() {
     Fixture f;
-    f.app.saveBudget(0, {"Monthly", 100000, month, "", std::nullopt});
-    f.app.saveBudget(0, {"Transport", 100000, month, "Transport", std::nullopt});
+    f.app.saveBudget(0, {"Monthly", 100000, month, "", nullopt});
+    f.app.saveBudget(0, {"Transport", 100000, month, "Transport", nullopt});
     f.app.saveTask(0, {"Outside", "2030-12-17", "High", "To Do"});
     f.app.saveGoal(0, {"Within", "", today, 65});
     f.app.saveExpense(0, {20000, today, "Food", ""});
@@ -272,7 +274,7 @@ void at16() {
         app.saveBudget(0, {"Monthly", 100000, month, "", 80000});
         app.saveExpense(0, {25000, today, "Food", "Lunch, \"coffee\""});
         rejects<StorageError>([&] { CsvRepository second(directory.path); });
-        check(repository.load().users.at(0).credential().find(password) == std::string::npos,
+        check(repository.load().users.at(0).credential().find(password) == string::npos,
             "Stored credential contains the password.");
     }
     {
@@ -285,7 +287,7 @@ void at16() {
             summary.events.size() == 1 && summary.budgets.size() == 1 && summary.expenseTotal == 25000 &&
             app.expenses().at(0).details().description == "Lunch, \"coffee\"", "Round-trip lost data.");
         const auto before = app.expenses().size();
-        std::filesystem::create_directory(directory.path / "assistant.csv.tmp");
+        filesystem::create_directory(directory.path / "assistant.csv.tmp");
         rejects<StorageError>([&] { app.saveExpense(0, {500, today, "Food", ""}); });
         check(app.expenses().size() == before && repository.load().expenses.size() == before,
             "Failed CSV write modified memory or disk.");
@@ -321,7 +323,7 @@ void at18() {
         const auto start = steady_clock::now();
         run();
         const auto elapsed = duration_cast<milliseconds>(steady_clock::now() - start);
-        std::cout << action << ": " << elapsed.count() << " ms\n";
+        cout << action << ": " << elapsed.count() << " ms\n";
         check(elapsed < seconds(2), "Operation exceeded the two-second performance target.");
     };
     withinLimit("View", [&] { check(realLogin.dashboard({}, now).tasks.size() == 10000, "Wrong fixture size."); });
@@ -333,32 +335,32 @@ void at18() {
 
 void at19() {
     const TestDirectory directory;
-    std::filesystem::create_directory(directory.path);
+    filesystem::create_directory(directory.path);
     const auto path = directory.path / "assistant.csv";
-    const std::string corrupt = "\"personal-assistant-v1\",\"4\"\n\"task\",\"3\",\"99\",\"Private\"\n";
-    { std::ofstream file(path, std::ios::binary); file << corrupt; }
+    const string corrupt = "\"personal-assistant-v1\",\"4\"\n\"task\",\"3\",\"99\",\"Private\"\n";
+    { ofstream file(path, ios::binary); file << corrupt; }
     CsvRepository repository(directory.path);
     rejects<StorageError>([&] { repository.load(); });
-    std::ifstream file(path, std::ios::binary);
-    const std::string actual((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+    ifstream file(path, ios::binary);
+    const string actual((istreambuf_iterator<char>(file)), istreambuf_iterator<char>());
     check(actual == corrupt, "Invalid CSV was silently overwritten.");
 }
 }
 
 int main(int argc, char* argv[]) {
-    const std::map<std::string, void(*)()> tests = {
+    const map<string, void(*)()> tests = {
         {"AT01", at01}, {"AT02", at02}, {"AT03", at03}, {"AT04", at04}, {"AT05", at05},
         {"AT06", at06}, {"AT07", at07}, {"AT08", at08}, {"AT09", at09}, {"AT10", at10},
         {"AT11", at11}, {"AT12", at12}, {"AT13", at13}, {"AT14", at14}, {"AT15", at15},
         {"AT16", at16}, {"AT17", at17}, {"AT18", at18}, {"AT19", at19}
     };
     try {
-        if (argc != 2) throw std::runtime_error("Provide a test ID.");
+        if (argc != 2) throw runtime_error("Provide a test ID.");
         tests.at(argv[1])();
-        std::cout << argv[1] << " passed\n";
+        cout << argv[1] << " passed\n";
         return 0;
-    } catch (const std::exception& error) {
-        std::cerr << (argc == 2 ? argv[1] : "Test") << " failed: " << error.what() << '\n';
+    } catch (const exception& error) {
+        cerr << (argc == 2 ? argv[1] : "Test") << " failed: " << error.what() << '\n';
         return 1;
     }
 }

@@ -7,14 +7,16 @@
 #include <sstream>
 #include <utility>
 
+using namespace std;
+
 namespace pa {
 namespace {
-bool digits(std::string_view value) {
-    return !value.empty() && std::all_of(value.begin(), value.end(),
+bool digits(string_view value) {
+    return !value.empty() && all_of(value.begin(), value.end(),
         [](char character) { return character >= '0' && character <= '9'; });
 }
 
-int number(std::string_view value) {
+int number(string_view value) {
     int result = 0;
     for (char digit : value) result = result * 10 + (digit - '0');
     return result;
@@ -24,14 +26,14 @@ void require(bool condition, const char* message) {
     if (!condition) throw ValidationError(message);
 }
 
-bool matchingCategory(const std::string& category, const std::string& filter) {
+bool matchingCategory(const string& category, const string& filter) {
     return filter.empty() || key(category) == key(filter);
 }
 
 template<class Item>
-std::vector<Item> dashboardItems(const std::vector<Item>& items, Id owner, const DateRange& range,
-                                 std::string_view now) {
-    std::vector<Item> result;
+vector<Item> dashboardItems(const vector<Item>& items, Id owner, const DateRange& range,
+                                 string_view now) {
+    vector<Item> result;
     for (const auto& item : items) {
         const PersonalItem& entry = item;
         if (entry.owner() == owner && entry.visibleOnDashboard(now) &&
@@ -39,14 +41,14 @@ std::vector<Item> dashboardItems(const std::vector<Item>& items, Id owner, const
             result.push_back(item);
         }
     }
-    std::stable_sort(result.begin(), result.end(), [](const Item& first, const Item& second) {
+    stable_sort(result.begin(), result.end(), [](const Item& first, const Item& second) {
         return first.dashboardDate() < second.dashboardDate();
     });
     return result;
 }
 }
 
-bool validDate(std::string_view value) {
+bool validDate(string_view value) {
     if (value.size() != 10 || value[4] != '-' || value[7] != '-' ||
         !digits(value.substr(0, 4)) || !digits(value.substr(5, 2)) || !digits(value.substr(8, 2))) {
         return false;
@@ -60,36 +62,36 @@ bool validDate(std::string_view value) {
     return day <= monthDays[month - 1] + static_cast<int>(leap);
 }
 
-bool validTime(std::string_view value) {
+bool validTime(string_view value) {
     return value.size() == 5 && value[2] == ':' && digits(value.substr(0, 2)) &&
         digits(value.substr(3, 2)) && number(value.substr(0, 2)) < 24 && number(value.substr(3, 2)) < 60;
 }
 
-bool validDateTime(std::string_view value) {
+bool validDateTime(string_view value) {
     return value.size() == 16 && value[10] == ' ' && validDate(value.substr(0, 10)) &&
         validTime(value.substr(11));
 }
 
-std::string localNow() {
-    const auto current = std::time(nullptr);
-    std::tm local{};
-    if (localtime_s(&local, &current) != 0) throw std::runtime_error("Local clock unavailable.");
-    std::ostringstream result;
-    result << std::put_time(&local, "%Y-%m-%d %H:%M");
+string localNow() {
+    const auto current = time(nullptr);
+    tm local{};
+    if (localtime_s(&local, &current) != 0) throw runtime_error("Local clock unavailable.");
+    ostringstream result;
+    result << put_time(&local, "%Y-%m-%d %H:%M");
     return result.str();
 }
 
-std::string key(std::string value) {
+string key(string value) {
     for (char& character : value) {
         if (character >= 'A' && character <= 'Z') character += 'a' - 'A';
     }
     return value;
 }
 
-Money parseMoney(std::string_view value) {
+Money parseMoney(string_view value) {
     const auto point = value.find('.');
     const auto whole = value.substr(0, point);
-    const auto fraction = point == value.npos ? std::string_view{} : value.substr(point + 1);
+    const auto fraction = point == value.npos ? string_view{} : value.substr(point + 1);
     require(digits(whole) && whole.size() <= 9 &&
         (point == value.npos || (digits(fraction) && fraction.size() <= 2)),
         "Use a positive amount with up to two decimal places (example 250.50).");
@@ -99,22 +101,22 @@ Money parseMoney(std::string_view value) {
     return amount;
 }
 
-std::string formatMoney(Money cents) {
-    std::ostringstream output;
+string formatMoney(Money cents) {
+    ostringstream output;
     if (cents < 0) output << '-';
     const auto whole = cents < 0 ? -(cents / 100) : cents / 100;
     const auto fraction = cents < 0 ? -(cents % 100) : cents % 100;
-    output << whole << '.' << std::setw(2) << std::setfill('0') << fraction;
+    output << whole << '.' << setw(2) << setfill('0') << fraction;
     return output.str();
 }
 
-void validateText(std::string_view value, std::string_view label, bool required) {
+void validateText(string_view value, string_view label, bool required) {
     const bool invalid = value.size() > 240 ||
-        std::any_of(value.begin(), value.end(), [](unsigned char c) { return c < 32 || c == 127; }) ||
+        any_of(value.begin(), value.end(), [](unsigned char c) { return c < 32 || c == 127; }) ||
         (required && value.find_first_not_of(' ') == value.npos) ||
         (!value.empty() && (value.front() == ' ' || value.back() == ' '));
     if (invalid) {
-        throw ValidationError(std::string(label) +
+        throw ValidationError(string(label) +
             " must have valid text (up to 240 bytes, with no leading or trailing spaces).");
     }
 }
@@ -124,7 +126,7 @@ void DateRange::validate() const {
         "Enter both dates as YYYY-MM-DD, with start on or before end, or leave both blank.");
 }
 
-bool DateRange::contains(std::string_view date) const {
+bool DateRange::contains(string_view date) const {
     return from.empty() || (from <= date && date <= to);
 }
 
@@ -147,18 +149,18 @@ void Profile::validate() const {
         "Enter a valid email address.");
 }
 
-User::User(Id id, Profile profile, std::string credential)
-    : id_(id), profile_(std::move(profile)), credential_(std::move(credential)) {
+User::User(Id id, Profile profile, string credential)
+    : id_(id), profile_(move(profile)), credential_(move(credential)) {
     profile_.validate();
 }
 
-PersonalItem::PersonalItem(Id id, Id owner, std::string title)
-    : id_(id), owner_(owner), title_(std::move(title)) {
+PersonalItem::PersonalItem(Id id, Id owner, string title)
+    : id_(id), owner_(owner), title_(move(title)) {
     validateText(title_, "Title");
 }
 
 Appointment::Appointment(Id id, Id owner, AppointmentDetails details)
-    : PersonalItem(id, owner, details.title), details_(std::move(details)) {
+    : PersonalItem(id, owner, details.title), details_(move(details)) {
     validateText(details_.description, "Description", false);
     require(validDate(details_.date) && validTime(details_.start) &&
         validTime(details_.end) && details_.start < details_.end,
@@ -171,13 +173,13 @@ bool Appointment::overlaps(const Appointment& other) const {
         details_.start < candidate.end && candidate.start < details_.end;
 }
 
-std::string_view Appointment::dashboardDate() const { return details_.date; }
-bool Appointment::visibleOnDashboard(std::string_view now) const {
+string_view Appointment::dashboardDate() const { return details_.date; }
+bool Appointment::visibleOnDashboard(string_view now) const {
     return details_.date + " " + details_.start >= now;
 }
 
 Task::Task(Id id, Id owner, TaskDetails details)
-    : PersonalItem(id, owner, details.title), details_(std::move(details)) {
+    : PersonalItem(id, owner, details.title), details_(move(details)) {
     require(validDate(details_.dueDate), "Enter a valid task due date (YYYY-MM-DD).");
     require(details_.priority == "Low" || details_.priority == "Medium" || details_.priority == "High",
         "Priority must be Low, Medium or High.");
@@ -185,23 +187,23 @@ Task::Task(Id id, Id owner, TaskDetails details)
         details_.status == "Completed" || details_.status == "Cancelled", "Select a valid task status.");
 }
 
-std::string_view Task::dashboardDate() const { return details_.dueDate; }
-bool Task::visibleOnDashboard(std::string_view) const {
+string_view Task::dashboardDate() const { return details_.dueDate; }
+bool Task::visibleOnDashboard(string_view) const {
     return details_.status == "To Do" || details_.status == "In Progress";
 }
 
 Goal::Goal(Id id, Id owner, GoalDetails details)
-    : PersonalItem(id, owner, details.title), details_(std::move(details)) {
+    : PersonalItem(id, owner, details.title), details_(move(details)) {
     validateText(details_.description, "Description", false);
     require(validDate(details_.targetDate), "Enter a valid goal target date (YYYY-MM-DD).");
     require(details_.progress >= 0 && details_.progress <= 100, "Progress must be between 0 and 100.");
 }
 
-std::string_view Goal::dashboardDate() const { return details_.targetDate; }
-bool Goal::visibleOnDashboard(std::string_view) const { return details_.progress < 100; }
+string_view Goal::dashboardDate() const { return details_.targetDate; }
+bool Goal::visibleOnDashboard(string_view) const { return details_.progress < 100; }
 
 Event::Event(Id id, Id owner, EventDetails details)
-    : PersonalItem(id, owner, details.title), details_(std::move(details)) {
+    : PersonalItem(id, owner, details.title), details_(move(details)) {
     validateText(details_.description, "Description", false);
     require(validDateTime(details_.dateTime), "Enter event date and time as YYYY-MM-DD HH:MM.");
     require(details_.reminder.empty() ||
@@ -209,14 +211,14 @@ Event::Event(Id id, Id owner, EventDetails details)
         "Reminder must be a valid date and time at or before the event.");
 }
 
-std::string_view Event::dashboardDate() const { return std::string_view(details_.dateTime).substr(0, 10); }
-bool Event::visibleOnDashboard(std::string_view now) const { return details_.dateTime >= now; }
-bool Event::reminderDue(std::string_view now) const {
+string_view Event::dashboardDate() const { return string_view(details_.dateTime).substr(0, 10); }
+bool Event::visibleOnDashboard(string_view now) const { return details_.dateTime >= now; }
+bool Event::reminderDue(string_view now) const {
     return !details_.reminder.empty() && details_.reminder <= now && now <= details_.dateTime;
 }
 
 Expense::Expense(Id id, Id owner, ExpenseDetails details)
-    : id_(id), owner_(owner), details_(std::move(details)) {
+    : id_(id), owner_(owner), details_(move(details)) {
     require(details_.amount > 0 && details_.amount <= maxAmount, "Expense amount is out of range.");
     require(validDate(details_.date), "Enter a valid expense date (YYYY-MM-DD).");
     validateText(details_.category, "Category");
@@ -224,7 +226,7 @@ Expense::Expense(Id id, Id owner, ExpenseDetails details)
 }
 
 Budget::Budget(Id id, Id owner, BudgetDetails details)
-    : id_(id), owner_(owner), details_(std::move(details)) {
+    : id_(id), owner_(owner), details_(move(details)) {
     validateText(details_.title, "Budget name");
     validateText(details_.category, "Category", false);
     details_.period.validate();
@@ -235,7 +237,7 @@ Budget::Budget(Id id, Id owner, BudgetDetails details)
         "Alert threshold must be positive and at most the budget amount.");
 }
 
-BudgetStatus Budget::summarize(const std::vector<Expense>& expenses, const Filter& filter) const {
+BudgetStatus Budget::summarize(const vector<Expense>& expenses, const Filter& filter) const {
     Money total = 0;
     for (const auto& expense : expenses) {
         const auto& entry = expense.details();
@@ -249,19 +251,19 @@ BudgetStatus Budget::summarize(const std::vector<Expense>& expenses, const Filte
         details_.threshold && total >= *details_.threshold, total > details_.amount};
 }
 
-Summary Dashboard::generate(const State& state, Id owner, const Filter& filter, std::string_view now) const {
+Summary Dashboard::generate(const State& state, Id owner, const Filter& filter, string_view now) const {
     filter.dates.validate();
     validateText(filter.category, "Category", false);
     require(validDateTime(now), "The current date and time is invalid.");
     Summary result;
     result.appointments = dashboardItems(state.appointments, owner, filter.dates, now);
-    std::sort(result.appointments.begin(), result.appointments.end(), [](const auto& a, const auto& b) {
+    sort(result.appointments.begin(), result.appointments.end(), [](const auto& a, const auto& b) {
         return a.details().date + a.details().start < b.details().date + b.details().start;
     });
     result.tasks = dashboardItems(state.tasks, owner, filter.dates, now);
     result.goals = dashboardItems(state.goals, owner, filter.dates, now);
     result.events = dashboardItems(state.events, owner, filter.dates, now);
-    std::sort(result.events.begin(), result.events.end(), [](const auto& a, const auto& b) {
+    sort(result.events.begin(), result.events.end(), [](const auto& a, const auto& b) {
         return a.details().dateTime < b.details().dateTime;
     });
     for (const auto& expense : state.expenses) {
@@ -270,7 +272,7 @@ Summary Dashboard::generate(const State& state, Id owner, const Filter& filter, 
             result.expenseTotal += expense.details().amount;
         }
     }
-    const std::string today(now.substr(0, 10));
+    const string today(now.substr(0, 10));
     const auto budgetPeriod = filter.dates.from.empty() ? DateRange{today, today} : filter.dates;
     for (const auto& budget : state.budgets) {
         const auto& details = budget.details();
